@@ -1,0 +1,5 @@
+# local/snippets/post_start.custom
+# FaultDojo phase-3: run the one-loop demonstration (material A source).
+echo "=== FAULTDOJO DEMO AUTORUN BEGIN ==="
+/data/bin/faultdojo_demo
+echo "=== FAULTDOJO DEMO AUTORUN END rc=$? ==="

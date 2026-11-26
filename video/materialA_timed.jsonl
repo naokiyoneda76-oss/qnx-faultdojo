@@ -1,0 +1,146 @@
+{"t": 0.362, "line": ""}
+{"t": 0.362, "line": "non UEFI or UEFI+CSM boot"}
+{"t": 0.383, "line": "ACPI table not found (0x4746434d)"}
+{"t": 0.41, "line": "System behaves poorly without PCID support."}
+{"t": 0.456, "line": "overriding mask for controller 2, vector_base 0"}
+{"t": 1.007, "line": "---> Starting slogger2"}
+{"t": 1.195, "line": "---> Starting PCI Services"}
+{"t": 1.793, "line": "\u0011---> Starting fsevmgr"}
+{"t": 2.002, "line": "# ---> Starting devb"}
+{"t": 2.901, "line": "---> Mounting file systems"}
+{"t": 2.909, "line": "Path=0 - Intel 82371SB"}
+{"t": 2.91, "line": " target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+"}
+{"t": 2.913, "line": "Path=1 - Intel 82371SB"}
+{"t": 2.914, "line": " target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+"}
+{"t": 3.068, "line": "---> Mounting file systems"}
+{"t": 4.158, "line": "---> Starting Networking"}
+{"t": 6.578, "line": "---> Starting sshd"}
+{"t": 8.077, "line": "Memory fault (core dumped) "}
+{"t": 8.219, "line": "---> Starting misc"}
+{"t": 9.169, "line": "=== FAULTDOJO DEMO AUTORUN BEGIN ==="}
+{"t": 9.304, "line": "===== FAULTDOJO DEMO - cause it, name it, fix it, prove it ====="}
+{"t": 9.305, "line": "MODE: automatic (outermost lock first) | chain stages=2 | priorities sampler=10 link3=12 fusion=15 telemetry=25 control=28 plant=30"}
+{"t": 9.306, "line": "The fixture is a small message-passing real-time system. Its frame"}
+{"t": 9.306, "line": "response is measured live in this boot; nothing below is precomputed."}
+{"t": 9.306, "line": ""}
+{"t": 9.352, "line": "MONITOR server spawn pid=299029"}
+{"t": 9.377, "line": "SERVER_ATTACH id=0"}
+{"t": 9.857, "line": "PROCFS open /proc/self/as fd=3"}
+{"t": 9.857, "line": ""}
+{"t": 9.857, "line": "MUTEX M1 protocol_set=1 protocol_readback=1 (NONE=1 INHERIT=0)"}
+{"t": 9.857, "line": "MUTEX M2 protocol_set=1 protocol_readback=1 (NONE=1 INHERIT=0)"}
+{"t": 9.858, "line": "MUTEX M3 protocol_set=1 protocol_readback=1 (NONE=1 INHERIT=0)"}
+{"t": 9.873, "line": "CALIB M1 sync_addr=0x123de532f0 mutex_addr=0x123de532f0"}
+{"t": 9.886, "line": "CALIB M2 sync_addr=0x123de532f8 mutex_addr=0x123de532f8"}
+{"t": 9.898, "line": "CALIB M3 sync_addr=0x123de53300 mutex_addr=0x123de53300"}
+{"t": 9.898, "line": "===== STEP 0: NORMAL SYSTEM (no fault injected) ====="}
+{"t": 10.674, "line": "DIAG normal-1 mode=POST (run finished before sample time)"}
+{"t": 10.674, "line": "  REGISTRATION empty after completion -> no persistent chain -> NO_CHAIN"}
+{"t": 10.674, "line": "  VERDICT NO_CHAIN asserted=NO"}
+{"t": 10.678, "line": "RUN normal-1 response_ms=425.1"}
+{"t": 11.168, "line": "RUN normal-2 response_ms=463.5"}
+{"t": 11.649, "line": "RUN normal-3 response_ms=424.7"}
+{"t": 11.65, "line": "NORMAL: median response = 425.1 ms (runs 425.1 / 463.5 / 424.7)"}
+{"t": 11.65, "line": "JUDGEMENT RANGE for every recovery claim below: response <= 637.6 ms"}
+{"t": 11.65, "line": "(1.5x the normal median, measured in this boot. A fix counts as"}
+{"t": 11.651, "line": "recovery only when a re-run lands inside this range.)"}
+{"t": 11.651, "line": ""}
+{"t": 11.651, "line": "===== STEP 1: FAULT INJECTED (locks without inheritance + unrelated spinner) ====="}
+{"t": 12.0, "line": "BOOST injected t=+250ms fusion base=15 prio=15 real=15 | sampler base=10 prio=10 real=10"}
+{"t": 12.46, "line": "DIAG injected mode=LIVE observed_at_suite_ms=3170 sample=req_start+700ms"}
+{"t": 12.461, "line": "  REGISTRATION:"}
+{"t": 12.461, "line": "    LOCK M1 holder=fusion/3 waiters=plant/4"}
+{"t": 12.461, "line": "    LOCK M2 holder=sampler/2 waiters=fusion/3"}
+{"t": 12.461, "line": "    CONTINUER telemetry/6"}
+{"t": 12.462, "line": "  CHECK waiter plant/4 on M1: WAIT registration + kernel MUTEX + blocked sync == M1 sync (last_cpu=0 real_prio=28) -> CONFIRMED"}
+{"t": 12.462, "line": "  CHECK waiter fusion/3 on M2: WAIT registration + kernel MUTEX + blocked sync == M2 sync (last_cpu=0 real_prio=15) -> CONFIRMED"}
+{"t": 12.463, "line": "  CHECK holder fusion/3 of M1: HOLD registration + kernel MUTEX on M2 (registered waiter, real_prio=15) -> CONFIRMED, chain continues"}
+{"t": 12.463, "line": "  CHECK holder sampler/2 of M2: HOLD registration (post-acquisition) + kernel state=READY (not mutex-blocked, last_cpu=0 real_prio=10) -> CONFIRMED, chain root"}
+{"t": 12.464, "line": "  CHECK continuer telemetry/6: SPIN registration + kernel state=READY -> CONFIRMED"}
+{"t": 12.467, "line": "  CAUSE: control (prio 28) cannot complete its frame request because plant (prio 30) is blocked on M1, which is held by fusion (prio 15); and fusion (prio 15) is blocked on M2, which is held by sampler (prio 10). The last holder in the chain is the root: it is not blocked on any lock, but the unrelated spinner telemetry (prio 25) outranks it and preempts it, so its hold stretches and every waiter behind it stalls. The visible symptom (the requester's response time) is therefore governed by the root holder's starvation, not by the waiters. Naming the root holder and the locks is what makes the fix decidable: priority inheritance has to reach the root holder's lock, or the boost from the highest-priority waiter stops midway."}
+{"t": 12.467, "line": "  VERDICT DIAGNOSED asserted=YES"}
+{"t": 12.467, "line": "  CHAIN M1 holder=fusion waiter=plant | M2 holder=sampler waiter=fusion | CONT telemetry"}
+{"t": 14.814, "line": "RUN injected response_ms=3068.1"}
+{"t": 14.814, "line": ""}
+{"t": 14.814, "line": "FIRST NAMING (the tool's own words, from the diagnosis above):"}
+{"t": 14.814, "line": "  M1 holder=fusion waiter=plant | M2 holder=sampler waiter=fusion | CONT telemetry"}
+{"t": 14.814, "line": ""}
+{"t": 14.814, "line": "----- THE NAMED CHAIN (diagram) -----"}
+{"t": 14.815, "line": "  SYMPTOM: control (prio 28) frame response = 3068.1 ms (normal 425.1 ms, 7.22x)"}
+{"t": 14.815, "line": "  [control prio28] -- frame request --> [plant prio30]"}
+{"t": 14.815, "line": "                                          | BLOCKED on M1 (frame lock)"}
+{"t": 14.815, "line": "                                          v"}
+{"t": 14.815, "line": "  [fusion prio15] holds M1                | BLOCKED on M2 (calibration lock)"}
+{"t": 14.815, "line": "                                          v"}
+{"t": 14.816, "line": "  [sampler prio10] holds M2  == CHAIN ROOT: not blocked on any lock,"}
+{"t": 14.816, "line": "                                 but preempted by the unrelated spinner below"}
+{"t": 14.816, "line": "  [telemetry prio25] ~~~ spinning, unrelated to the chain ~~~"}
+{"t": 14.816, "line": ""}
+{"t": 14.816, "line": "Every link was confirmed twice: the application's monitoring-point"}
+{"t": 14.817, "line": "registrations AND the kernel's actual thread state (see CHECK lines)."}
+{"t": 14.817, "line": ""}
+{"t": 14.817, "line": "===== FIX STEP 1: priority inheritance -> M1 ONLY ====="}
+{"t": 14.817, "line": "Applied to lock M1. Locks still WITHOUT inheritance: M2"}
+{"t": 14.817, "line": "NOTE: this fix covers ONE link of a 2-link chain. The diagnosis"}
+{"t": 14.846, "line": "shows a separate remaining chain beyond this lock. Watch whether"}
+{"t": 14.847, "line": "the re-run returns inside the judgement range - or not."}
+{"t": 14.847, "line": "MUTEX M1-fix protocol_set=0 protocol_readback=0 (NONE=1 INHERIT=0)"}
+{"t": 14.86, "line": "CALIB M1 sync_addr=0x123de532f0 mutex_addr=0x123de532f0"}
+{"t": 15.147, "line": "BOOST fix-M1 t=+250ms fusion base=15 prio=28 real=15 | sampler base=10 prio=10 real=10"}
+{"t": 15.581, "line": "DIAG fix-M1 mode=LIVE observed_at_suite_ms=6301 sample=req_start+700ms"}
+{"t": 15.581, "line": "  REGISTRATION:"}
+{"t": 15.581, "line": "    LOCK M1 holder=fusion/3 waiters=plant/4"}
+{"t": 15.581, "line": "    LOCK M2 holder=sampler/2 waiters=fusion/3"}
+{"t": 15.582, "line": "    CONTINUER telemetry/6"}
+{"t": 15.582, "line": "  CHECK waiter plant/4 on M1: WAIT registration + kernel MUTEX + blocked sync == M1 sync (last_cpu=0 real_prio=28) -> CONFIRMED"}
+{"t": 15.582, "line": "  CHECK waiter fusion/3 on M2: WAIT registration + kernel MUTEX + blocked sync == M2 sync (last_cpu=0 real_prio=15) -> CONFIRMED"}
+{"t": 15.583, "line": "  CHECK holder fusion/3 of M1: HOLD registration + kernel MUTEX on M2 (registered waiter, real_prio=15) -> CONFIRMED, chain continues"}
+{"t": 15.583, "line": "  CHECK holder sampler/2 of M2: HOLD registration (post-acquisition) + kernel state=READY (not mutex-blocked, last_cpu=0 real_prio=10) -> CONFIRMED, chain root"}
+{"t": 15.584, "line": "  CHECK continuer telemetry/6: SPIN registration + kernel state=READY -> CONFIRMED"}
+{"t": 15.586, "line": "  CAUSE: control (prio 28) cannot complete its frame request because plant (prio 30) is blocked on M1, which is held by fusion (prio 15); and fusion (prio 15) is blocked on M2, which is held by sampler (prio 10). The last holder in the chain is the root: it is not blocked on any lock, but the unrelated spinner telemetry (prio 25) outranks it and preempts it, so its hold stretches and every waiter behind it stalls. The visible symptom (the requester's response time) is therefore governed by the root holder's starvation, not by the waiters. Naming the root holder and the locks is what makes the fix decidable: priority inheritance has to reach the root holder's lock, or the boost from the highest-priority waiter stops midway."}
+{"t": 15.586, "line": "  VERDICT DIAGNOSED asserted=YES"}
+{"t": 15.586, "line": "  CHAIN M1 holder=fusion waiter=plant | M2 holder=sampler waiter=fusion | CONT telemetry"}
+{"t": 17.956, "line": "RUN fix-M1 response_ms=3080.6"}
+{"t": 17.957, "line": "VERDICT after fix M1: response 3080.6 ms (7.25x normal, range limit 637.6 ms)"}
+{"t": 17.957, "line": "  -> NOT RECOVERED (still outside the judged range)"}
+{"t": 17.958, "line": "The fix itself worked - the kernel read-back in the BOOST line shows"}
+{"t": 17.958, "line": "the boost travelling and stopping where inheritance ends. What"}
+{"t": 17.958, "line": "remains is a SEPARATE chain, and the tool names it again:"}
+{"t": 17.961, "line": "NAMING #2 (remaining chain): M1 holder=fusion waiter=plant | M2 holder=sampler waiter=fusion | CONT telemetry"}
+{"t": 17.961, "line": ""}
+{"t": 17.961, "line": "===== FIX STEP 2: priority inheritance -> M2 ONLY ====="}
+{"t": 17.961, "line": "Applied to lock M2. Locks still WITHOUT inheritance: (none)"}
+{"t": 17.961, "line": "MUTEX M2-fix protocol_set=0 protocol_readback=0 (NONE=1 INHERIT=0)"}
+{"t": 17.974, "line": "CALIB M2 sync_addr=0x123de532f8 mutex_addr=0x123de532f8"}
+{"t": 18.248, "line": "BOOST fix-M2 t=+250ms fusion base=15 prio=28 real=15 | sampler base=10 prio=28 real=10"}
+{"t": 18.692, "line": "DIAG fix-M2 mode=POST (run finished before sample time)"}
+{"t": 18.692, "line": "  REGISTRATION empty after completion -> no persistent chain -> NO_CHAIN"}
+{"t": 18.692, "line": "  VERDICT NO_CHAIN asserted=NO"}
+{"t": 21.465, "line": "RUN fix-M2 response_ms=424.3"}
+{"t": 21.467, "line": "VERDICT after fix M2: response 424.3 ms (1.00x normal, range limit 637.6 ms)"}
+{"t": 21.468, "line": "  -> RECOVERED INTO THE JUDGED RANGE (<= 1.5x normal)"}
+{"t": 21.469, "line": ""}
+{"t": 21.469, "line": "===== SUMMARY (measured in this boot) ====="}
+{"t": 21.47, "line": "  normal       425.1 ms ( 1.00x) |######"}
+{"t": 21.471, "line": "  injected    3068.1 ms ( 7.22x) |########################################"}
+{"t": 21.476, "line": "  fix-M1      3080.6 ms ( 7.25x) |########################################"}
+{"t": 21.476, "line": "  fix-M2       424.3 ms ( 1.00x) |######"}
+{"t": 21.476, "line": "  judgement range limit = 1.5x normal = 637.6 ms"}
+{"t": 21.477, "line": "FINAL: the loop closed - the named fix brought the response back inside the judged range"}
+{"t": 21.477, "line": ""}
+{"t": 21.477, "line": "===== APPLICABILITY AND ENVIRONMENT ====="}
+{"t": 21.477, "line": "METHOD SCOPE: FaultDojo obtains the target application's own synchronization-event"}
+{"t": 21.477, "line": "registrations (holds/waits recorded by the instrumented application at its monitoring"}
+{"t": 21.477, "line": "points) and cross-checks them against the kernel's actual thread state (procfs"}
+{"t": 21.477, "line": "DCMD_PROC_TIDSTATUS). It does NOT diagnose arbitrary existing applications without"}
+{"t": 21.478, "line": "modification: an application must be built with the monitoring-point registration"}
+{"t": 21.478, "line": "to be diagnosed by this method."}
+{"t": 21.478, "line": "VERIFICATION ENVIRONMENT: QNX 8.0 on QEMU, single vCPU (-smp 1), fixture threads"}
+{"t": 21.478, "line": "runmask-pinned to CPU0. All results are stated for this environment."}
+{"t": 21.479, "line": "KNOWN ENVIRONMENT CONSTRAINT: in this QEMU image the sshd daemon faults once at"}
+{"t": 21.479, "line": "every boot (\"Memory fault (core dumped)\" right after \"Starting sshd\"; an sshd.core"}
+{"t": 21.479, "line": "is left in /data/var/dumper). SSH login is therefore unavailable in this image."}
+{"t": 21.479, "line": "FaultDojo does not depend on sshd or the network (local resource manager + procfs"}
+{"t": 21.479, "line": "only), and the suites complete with this constraint present."}
+{"t": 21.479, "line": "FAULTDOJO DEMO END final=RECOVERED_INTO_JUDGED_RANGE"}
+{"t": 21.487, "line": "=== FAULTDOJO DEMO AUTORUN END rc=0 ==="}

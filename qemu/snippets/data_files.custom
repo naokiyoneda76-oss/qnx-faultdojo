@@ -1,0 +1,6 @@
+# local/snippets/data_files.custom
+# FaultDojo binaries (data partition -> /data/bin/).
+# Replace the right-hand paths with the locations of YOUR built
+# faultdojo2 / faultdojo_demo binaries (see the codelab, step 1).
+[gid=0 uid=0 perms=755] bin/faultdojo2 = /path/to/your/build/faultdojo2
+[gid=0 uid=0 perms=755] bin/faultdojo_demo = /path/to/your/build/faultdojo_demo

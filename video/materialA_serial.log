@@ -1,0 +1,146 @@
+
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+---> Starting slogger2
+---> Starting PCI Services
+---> Starting fsevmgr
+# ---> Starting devb
+---> Mounting file systems
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+Path=1 - Intel 82371SB
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
+---> Mounting file systems
+---> Starting Networking
+---> Starting sshd
+Memory fault (core dumped) 
+---> Starting misc
+=== FAULTDOJO DEMO AUTORUN BEGIN ===
+===== FAULTDOJO DEMO - cause it, name it, fix it, prove it =====
+MODE: automatic (outermost lock first) | chain stages=2 | priorities sampler=10 link3=12 fusion=15 telemetry=25 control=28 plant=30
+The fixture is a small message-passing real-time system. Its frame
+response is measured live in this boot; nothing below is precomputed.
+
+MONITOR server spawn pid=299029
+SERVER_ATTACH id=0
+PROCFS open /proc/self/as fd=3
+
+MUTEX M1 protocol_set=1 protocol_readback=1 (NONE=1 INHERIT=0)
+MUTEX M2 protocol_set=1 protocol_readback=1 (NONE=1 INHERIT=0)
+MUTEX M3 protocol_set=1 protocol_readback=1 (NONE=1 INHERIT=0)
+CALIB M1 sync_addr=0x123de532f0 mutex_addr=0x123de532f0
+CALIB M2 sync_addr=0x123de532f8 mutex_addr=0x123de532f8
+CALIB M3 sync_addr=0x123de53300 mutex_addr=0x123de53300
+===== STEP 0: NORMAL SYSTEM (no fault injected) =====
+DIAG normal-1 mode=POST (run finished before sample time)
+  REGISTRATION empty after completion -> no persistent chain -> NO_CHAIN
+  VERDICT NO_CHAIN asserted=NO
+RUN normal-1 response_ms=425.1
+RUN normal-2 response_ms=463.5
+RUN normal-3 response_ms=424.7
+NORMAL: median response = 425.1 ms (runs 425.1 / 463.5 / 424.7)
+JUDGEMENT RANGE for every recovery claim below: response <= 637.6 ms
+(1.5x the normal median, measured in this boot. A fix counts as
+recovery only when a re-run lands inside this range.)
+
+===== STEP 1: FAULT INJECTED (locks without inheritance + unrelated spinner) =====
+BOOST injected t=+250ms fusion base=15 prio=15 real=15 | sampler base=10 prio=10 real=10
+DIAG injected mode=LIVE observed_at_suite_ms=3170 sample=req_start+700ms
+  REGISTRATION:
+    LOCK M1 holder=fusion/3 waiters=plant/4
+    LOCK M2 holder=sampler/2 waiters=fusion/3
+    CONTINUER telemetry/6
+  CHECK waiter plant/4 on M1: WAIT registration + kernel MUTEX + blocked sync == M1 sync (last_cpu=0 real_prio=28) -> CONFIRMED
+  CHECK waiter fusion/3 on M2: WAIT registration + kernel MUTEX + blocked sync == M2 sync (last_cpu=0 real_prio=15) -> CONFIRMED
+  CHECK holder fusion/3 of M1: HOLD registration + kernel MUTEX on M2 (registered waiter, real_prio=15) -> CONFIRMED, chain continues
+  CHECK holder sampler/2 of M2: HOLD registration (post-acquisition) + kernel state=READY (not mutex-blocked, last_cpu=0 real_prio=10) -> CONFIRMED, chain root
+  CHECK continuer telemetry/6: SPIN registration + kernel state=READY -> CONFIRMED
+  CAUSE: control (prio 28) cannot complete its frame request because plant (prio 30) is blocked on M1, which is held by fusion (prio 15); and fusion (prio 15) is blocked on M2, which is held by sampler (prio 10). The last holder in the chain is the root: it is not blocked on any lock, but the unrelated spinner telemetry (prio 25) outranks it and preempts it, so its hold stretches and every waiter behind it stalls. The visible symptom (the requester's response time) is therefore governed by the root holder's starvation, not by the waiters. Naming the root holder and the locks is what makes the fix decidable: priority inheritance has to reach the root holder's lock, or the boost from the highest-priority waiter stops midway.
+  VERDICT DIAGNOSED asserted=YES
+  CHAIN M1 holder=fusion waiter=plant | M2 holder=sampler waiter=fusion | CONT telemetry
+RUN injected response_ms=3068.1
+
+FIRST NAMING (the tool's own words, from the diagnosis above):
+  M1 holder=fusion waiter=plant | M2 holder=sampler waiter=fusion | CONT telemetry
+
+----- THE NAMED CHAIN (diagram) -----
+  SYMPTOM: control (prio 28) frame response = 3068.1 ms (normal 425.1 ms, 7.22x)
+  [control prio28] -- frame request --> [plant prio30]
+                                          | BLOCKED on M1 (frame lock)
+                                          v
+  [fusion prio15] holds M1                | BLOCKED on M2 (calibration lock)
+                                          v
+  [sampler prio10] holds M2  == CHAIN ROOT: not blocked on any lock,
+                                 but preempted by the unrelated spinner below
+  [telemetry prio25] ~~~ spinning, unrelated to the chain ~~~
+
+Every link was confirmed twice: the application's monitoring-point
+registrations AND the kernel's actual thread state (see CHECK lines).
+
+===== FIX STEP 1: priority inheritance -> M1 ONLY =====
+Applied to lock M1. Locks still WITHOUT inheritance: M2
+NOTE: this fix covers ONE link of a 2-link chain. The diagnosis
+shows a separate remaining chain beyond this lock. Watch whether
+the re-run returns inside the judgement range - or not.
+MUTEX M1-fix protocol_set=0 protocol_readback=0 (NONE=1 INHERIT=0)
+CALIB M1 sync_addr=0x123de532f0 mutex_addr=0x123de532f0
+BOOST fix-M1 t=+250ms fusion base=15 prio=28 real=15 | sampler base=10 prio=10 real=10
+DIAG fix-M1 mode=LIVE observed_at_suite_ms=6301 sample=req_start+700ms
+  REGISTRATION:
+    LOCK M1 holder=fusion/3 waiters=plant/4
+    LOCK M2 holder=sampler/2 waiters=fusion/3
+    CONTINUER telemetry/6
+  CHECK waiter plant/4 on M1: WAIT registration + kernel MUTEX + blocked sync == M1 sync (last_cpu=0 real_prio=28) -> CONFIRMED
+  CHECK waiter fusion/3 on M2: WAIT registration + kernel MUTEX + blocked sync == M2 sync (last_cpu=0 real_prio=15) -> CONFIRMED
+  CHECK holder fusion/3 of M1: HOLD registration + kernel MUTEX on M2 (registered waiter, real_prio=15) -> CONFIRMED, chain continues
+  CHECK holder sampler/2 of M2: HOLD registration (post-acquisition) + kernel state=READY (not mutex-blocked, last_cpu=0 real_prio=10) -> CONFIRMED, chain root
+  CHECK continuer telemetry/6: SPIN registration + kernel state=READY -> CONFIRMED
+  CAUSE: control (prio 28) cannot complete its frame request because plant (prio 30) is blocked on M1, which is held by fusion (prio 15); and fusion (prio 15) is blocked on M2, which is held by sampler (prio 10). The last holder in the chain is the root: it is not blocked on any lock, but the unrelated spinner telemetry (prio 25) outranks it and preempts it, so its hold stretches and every waiter behind it stalls. The visible symptom (the requester's response time) is therefore governed by the root holder's starvation, not by the waiters. Naming the root holder and the locks is what makes the fix decidable: priority inheritance has to reach the root holder's lock, or the boost from the highest-priority waiter stops midway.
+  VERDICT DIAGNOSED asserted=YES
+  CHAIN M1 holder=fusion waiter=plant | M2 holder=sampler waiter=fusion | CONT telemetry
+RUN fix-M1 response_ms=3080.6
+VERDICT after fix M1: response 3080.6 ms (7.25x normal, range limit 637.6 ms)
+  -> NOT RECOVERED (still outside the judged range)
+The fix itself worked - the kernel read-back in the BOOST line shows
+the boost travelling and stopping where inheritance ends. What
+remains is a SEPARATE chain, and the tool names it again:
+NAMING #2 (remaining chain): M1 holder=fusion waiter=plant | M2 holder=sampler waiter=fusion | CONT telemetry
+
+===== FIX STEP 2: priority inheritance -> M2 ONLY =====
+Applied to lock M2. Locks still WITHOUT inheritance: (none)
+MUTEX M2-fix protocol_set=0 protocol_readback=0 (NONE=1 INHERIT=0)
+CALIB M2 sync_addr=0x123de532f8 mutex_addr=0x123de532f8
+BOOST fix-M2 t=+250ms fusion base=15 prio=28 real=15 | sampler base=10 prio=28 real=10
+DIAG fix-M2 mode=POST (run finished before sample time)
+  REGISTRATION empty after completion -> no persistent chain -> NO_CHAIN
+  VERDICT NO_CHAIN asserted=NO
+RUN fix-M2 response_ms=424.3
+VERDICT after fix M2: response 424.3 ms (1.00x normal, range limit 637.6 ms)
+  -> RECOVERED INTO THE JUDGED RANGE (<= 1.5x normal)
+
+===== SUMMARY (measured in this boot) =====
+  normal       425.1 ms ( 1.00x) |######
+  injected    3068.1 ms ( 7.22x) |########################################
+  fix-M1      3080.6 ms ( 7.25x) |########################################
+  fix-M2       424.3 ms ( 1.00x) |######
+  judgement range limit = 1.5x normal = 637.6 ms
+FINAL: the loop closed - the named fix brought the response back inside the judged range
+
+===== APPLICABILITY AND ENVIRONMENT =====
+METHOD SCOPE: FaultDojo obtains the target application's own synchronization-event
+registrations (holds/waits recorded by the instrumented application at its monitoring
+points) and cross-checks them against the kernel's actual thread state (procfs
+DCMD_PROC_TIDSTATUS). It does NOT diagnose arbitrary existing applications without
+modification: an application must be built with the monitoring-point registration
+to be diagnosed by this method.
+VERIFICATION ENVIRONMENT: QNX 8.0 on QEMU, single vCPU (-smp 1), fixture threads
+runmask-pinned to CPU0. All results are stated for this environment.
+KNOWN ENVIRONMENT CONSTRAINT: in this QEMU image the sshd daemon faults once at
+every boot ("Memory fault (core dumped)" right after "Starting sshd"; an sshd.core
+is left in /data/var/dumper). SSH login is therefore unavailable in this image.
+FaultDojo does not depend on sshd or the network (local resource manager + procfs
+only), and the suites complete with this constraint present.
+FAULTDOJO DEMO END final=RECOVERED_INTO_JUDGED_RANGE
+=== FAULTDOJO DEMO AUTORUN END rc=0 ===
